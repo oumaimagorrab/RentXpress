@@ -1,0 +1,349 @@
+﻿@model RentXpress.Models.Voiture
+
+@{
+    ViewData["Title"] = "Réserver - " + Model.Marque + " " + Model.Modele;
+    Layout = "_Layout";
+    
+    // CORRECTION : pas d'espaces autour des < >
+    var periodesIndisponibles = ViewBag.PeriodesIndisponibles as List < Dictionary<string, string> > ?? new List < Dictionary<string, string> > ();
+    var dateMaintenance = ViewBag.DateMaintenance as string ?? "";
+    var dateMaintenanceAffiche = ViewBag.DateMaintenanceAffiche as string ?? "";
+    var estEnMaintenance = ViewBag.EstEnMaintenance != null && (bool)ViewBag.EstEnMaintenance;
+    
+    // Sérialisation JSON sécurisée
+    var periodesPourJson = periodesIndisponibles.Select(p => new
+    {
+        debut = p.ContainsKey("Debut") ? p["Debut"] : "",
+        fin = p.ContainsKey("Fin") ? p["Fin"] : ""
+    });
+    var periodesJson = System.Text.Json.JsonSerializer.Serialize(periodesPourJson);
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-primary text-white py-4">
+                    <h4 class="mb-0">
+                        <i class="fas fa-calendar-check me-2"></i>
+                        Réservation de véhicule
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    
+                    <!-- DÉTAILS DU VÉHICULE -->
+                    <div class="row mb-4">
+                        <div class="col-md-5">
+                            @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                            {
+                                <img src="@Model.ImageUrl" class="img-fluid rounded" alt="@Model.Marque @Model.Modele"
+                                     style="width: 100%; height: 250px; object-fit: cover;">
+                            }
+                            else
+                            {
+                                <div class="bg-light d-flex align-items-center justify-content-center rounded"
+                                     style="height: 250px;">
+                                    <i class="fas fa-car fa-4x text-secondary"></i>
+                                </div>
+                            }
+                        </div>
+                        <div class="col-md-7 d-flex flex-column justify-content-center">
+                            <h3 class="mb-2">@Model.Marque @Model.Modele</h3>
+                            <p class="text-muted mb-2">
+                                <i class="fas fa-id-card me-2"></i>@Model.Immatriculation
+                            </p>
+                            <p class="text-muted mb-2">
+                                <i class="fas fa-tag me-2"></i>Statut actuel :
+                                <span class="badge @(Model.Status == "Disponible" ? "bg-success" : "bg-warning")">
+                                    @Model.Status
+                                </span>
+                            </p>
+                            <p class="text-muted mb-3">
+                                <i class="fas fa-wrench me-2"></i>Prochaine maintenance :
+                                <span class="badge @(estEnMaintenance ? "bg-danger" : "bg-info")">
+                                    @dateMaintenanceAffiche
+                                </span>
+                            </p>
+                            <div class="price-highlight">
+                                <h4 class="text-primary mb-0">
+                                    <i class="fas fa-money-bill-wave me-2"></i>
+                                    @Model.PrixParJour <span class="fs-6 text-muted">D/jour</span>
+                                </h4>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PÉRIODES INDISPONIBLES -->
+                    @if (periodesIndisponibles.Any())
+                    {
+                        <div class="alert alert-warning border-0 mb-4">
+                            <h6 class="alert-heading">
+                                <i class="fas fa-ban me-2"></i>Périodes déjà réservées :
+                            </h6>
+                            <ul class="list-unstyled mb-0 mt-2">
+                                @foreach (var periode in periodesIndisponibles)
+                                {
+                                    <li class="text-danger">
+                                        <i class="fas fa-calendar-times me-2"></i>
+                                        Du @(periode.ContainsKey("DebutAffiche") ? periode["DebutAffiche"] : periode["Debut"])
+                                        au @(periode.ContainsKey("FinAffiche") ? periode["FinAffiche"] : periode["Fin"])
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-success border-0 mb-4">
+                            <i class="fas fa-check-circle me-2"></i>
+                            Ce véhicule est entièrement disponible - aucune réservation en cours
+                        </div>
+                    }
+
+                    <hr class="my-4">
+
+                    <!-- FORMULAIRE DE RÉSERVATION -->
+                    <h5 class="mb-3">
+                        <i class="fas fa-edit me-2 text-primary"></i>
+                        Choisir vos dates
+                    </h5>
+
+                    <form asp-action="ConfirmerReservation" asp-controller="Reservations" method="post" id="reservationForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="VoitureId" value="@Model.Id" />
+                        <input type="hidden" id="prixParJour" value="@Model.PrixParJour" />
+                        <input type="hidden" id="dateMaintenance" value="@dateMaintenance" />
+                        <input type="hidden" id="periodesIndisponibles" value='@periodesJson' />
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-calendar-day me-2 text-primary"></i>Date de début
+                                </label>
+                                <input type="date" name="DateDebut" id="dateDebut" class="form-control form-control-lg" required
+                                       min="@DateTime.Now.AddDays(1).ToString("yyyy-MM-dd")"
+                                       onchange="validerEtCalculer()">
+                                <small class="text-danger d-none" id="errorDateDebut">
+                                    <i class="fas fa-exclamation-circle me-1"></i>Date indisponible
+                                </small>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-calendar-day me-2 text-primary"></i>Date de fin
+                                </label>
+                                <input type="date" name="DateFin" id="dateFin" class="form-control form-control-lg" required
+                                       min="@DateTime.Now.AddDays(2).ToString("yyyy-MM-dd")"
+                                       onchange="validerEtCalculer()">
+                                <small class="text-danger d-none" id="errorDateFin">
+                                    <i class="fas fa-exclamation-circle me-1"></i>Date indisponible
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-danger d-none" id="errorGlobal">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <span id="errorGlobalMessage"></span>
+                        </div>
+
+                        <!-- RÉCAPITULATIF -->
+                        <div class="card bg-light border-0 mt-4 mb-4">
+                            <div class="card-body">
+                                <h6 class="card-title text-muted mb-3">
+                                    <i class="fas fa-calculator me-2"></i>Récapitulatif
+                                </h6>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <span class="text-muted">Nombre de jours :</span>
+                                            <strong id="nbJoursDisplay" class="fs-5">-</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <span class="text-muted">Prix par jour :</span>
+                                            <strong>@Model.PrixParJour D</strong>
+                                        </div>
+                                        <hr>
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <span class="text-muted">Montant location :</span>
+                                            <strong id="montantLocationDisplay" class="text-primary">-</strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <span class="text-muted"><i class="fas fa-shield-alt me-1"></i>Cautionnement :</span>
+                                            <strong class="text-warning">5 000 D</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <span class="text-muted">Frais de service :</span>
+                                            <strong class="text-success">Inclus</strong>
+                                        </div>
+                                        <hr>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="fw-bold text-dark fs-6">MONTANT TOTAL :</span>
+                                            <strong id="montantTotalDisplay" class="text-primary fs-4">-</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                            <button type="submit" class="btn btn-primary btn-lg px-5" id="btnConfirmer" disabled>
+                                <i class="fas fa-check-circle me-2"></i>Confirmer la réservation
+                            </button>
+                            <a asp-action="Index" asp-controller="Home" class="btn btn-outline-secondary btn-lg px-5">
+                                <i class="fas fa-arrow-left me-2"></i>Retour aux véhicules
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const prixParJour = parseFloat(document.getElementById('prixParJour').value) || 0;
+        const cautionnement = 5000;
+        const dateMaintenance = document.getElementById('dateMaintenance').value;
+        
+        // Parser les périodes indisponibles
+        let periodesIndisponibles = [];
+        try {
+            periodesIndisponibles = JSON.parse(document.getElementById('periodesIndisponibles').value || '[]');
+        } catch (e) {
+            console.error("Erreur parsing JSON:", e);
+            periodesIndisponibles = [];
+        }
+
+        function estDateIndisponible(dateStr) {
+            if (!dateStr) return { indisponible: false, raison: '' };
+            
+            const date = new Date(dateStr);
+            const dateMaintenanceObj = new Date(dateMaintenance);
+            
+            // Vérifier la maintenance
+            if (dateMaintenance && date.toDateString() === dateMaintenanceObj.toDateString()) {
+                return { indisponible: true, raison: 'Maintenance prévue ce jour' };
+            }
+            
+            // Vérifier les périodes réservées
+            for (let periode of periodesIndisponibles) {
+                if (!periode.debut || !periode.fin) continue;
+                
+                const debut = new Date(periode.debut);
+                const fin = new Date(periode.fin);
+                
+                if (date >= debut && date <= fin) {
+                    return { indisponible: true, raison: 'Déjà réservé du ' + debut.toLocaleDateString('fr-FR') + ' au ' + fin.toLocaleDateString('fr-FR') };
+                }
+            }
+            
+            return { indisponible: false, raison: '' };
+        }
+
+        function validerEtCalculer() {
+            const dateDebutStr = document.getElementById('dateDebut').value;
+            const dateFinStr = document.getElementById('dateFin').value;
+            const btnConfirmer = document.getElementById('btnConfirmer');
+            const errorGlobal = document.getElementById('errorGlobal');
+            const errorGlobalMessage = document.getElementById('errorGlobalMessage');
+            
+            // Cacher les erreurs
+            document.getElementById('errorDateDebut').classList.add('d-none');
+            document.getElementById('errorDateFin').classList.add('d-none');
+            errorGlobal.classList.add('d-none');
+
+            if (!dateDebutStr || !dateFinStr) {
+                resetDisplay(btnConfirmer);
+                return;
+            }
+
+            const debut = new Date(dateDebutStr);
+            const fin = new Date(dateFinStr);
+            
+            // Vérifier date début
+            const checkDebut = estDateIndisponible(dateDebutStr);
+            if (checkDebut.indisponible) {
+                document.getElementById('errorDateDebut').textContent = checkDebut.raison;
+                document.getElementById('errorDateDebut').classList.remove('d-none');
+                resetDisplay(btnConfirmer);
+                return;
+            }
+            
+            // Vérifier date fin
+            const checkFin = estDateIndisponible(dateFinStr);
+            if (checkFin.indisponible) {
+                document.getElementById('errorDateFin').textContent = checkFin.raison;
+                document.getElementById('errorDateFin').classList.remove('d-none');
+                resetDisplay(btnConfirmer);
+                return;
+            }
+
+            // Vérifier chevauchement avec périodes existantes
+            for (let periode of periodesIndisponibles) {
+                if (!periode.debut || !periode.fin) continue;
+                
+                const pDebut = new Date(periode.debut);
+                const pFin = new Date(periode.fin);
+                
+                if (debut <= pFin && fin >= pDebut) {
+                    errorGlobalMessage.textContent = `Votre période chevauche une réservation existante du ${pDebut.toLocaleDateString('fr-FR')} au ${pFin.toLocaleDateString('fr-FR')}`;
+                    errorGlobal.classList.remove('d-none');
+                    resetDisplay(btnConfirmer);
+                    return;
+                }
+            }
+
+            // Vérifier maintenance dans la période
+            if (dateMaintenance) {
+                const maintenanceObj = new Date(dateMaintenance);
+                if (debut <= maintenanceObj && fin >= maintenanceObj) {
+                    errorGlobalMessage.textContent = `La maintenance prévue le ${maintenanceObj.toLocaleDateString('fr-FR')} tombe dans votre période de réservation`;
+                    errorGlobal.classList.remove('d-none');
+                    resetDisplay(btnConfirmer);
+                    return;
+                }
+            }
+
+            // Calculer les montants
+            const diffTime = fin - debut;
+            const nbJours = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (nbJours <= 0) {
+                showError(btnConfirmer);
+                return;
+            }
+
+            const montantLocation = nbJours * prixParJour;
+            const montantTotal = montantLocation + cautionnement;
+
+            // Afficher les résultats
+            document.getElementById('nbJoursDisplay').textContent = nbJours + ' jour(s)';
+            document.getElementById('nbJoursDisplay').classList.remove('text-danger');
+            document.getElementById('montantLocationDisplay').textContent = montantLocation.toLocaleString('fr-FR') + ' D';
+            document.getElementById('montantTotalDisplay').textContent = montantTotal.toLocaleString('fr-FR') + ' D';
+            btnConfirmer.disabled = false;
+        }
+
+        function resetDisplay(btn) {
+            document.getElementById('nbJoursDisplay').textContent = '-';
+            document.getElementById('montantLocationDisplay').textContent = '-';
+            document.getElementById('montantTotalDisplay').textContent = '-';
+            btn.disabled = true;
+        }
+
+        function showError(btn) {
+            document.getElementById('nbJoursDisplay').textContent = 'Dates invalides';
+            document.getElementById('nbJoursDisplay').classList.add('text-danger');
+            document.getElementById('montantLocationDisplay').textContent = '-';
+            document.getElementById('montantTotalDisplay').textContent = '-';
+            btn.disabled = true;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            validerEtCalculer();
+        });
+    </script>
+}

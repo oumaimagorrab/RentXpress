@@ -1,0 +1,231 @@
+﻿@{
+    ViewData["Title"] = "Inscription";
+    Layout = "_Layout";
+}
+
+<div class="auth-page">
+    <div class="auth-container">
+        <div class="auth-branding">
+            <div class="auth-overlay"></div>
+            <div class="auth-branding-content">
+                <a asp-controller="Home" asp-action="Index" class="auth-logo">
+                    <i class="fas fa-car-side"></i>
+                    <span>RentXpress</span>
+                </a>
+                <h2>Rejoignez-nous !</h2>
+                <p>Créez votre compte et profitez de nos offres exclusives de location de voitures.</p>
+                <div class="auth-features">
+                    <div class="auth-feature">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Réservation prioritaire</span>
+                    </div>
+                    <div class="auth-feature">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Tarifs préférentiels</span>
+                    </div>
+                    <div class="auth-feature">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Historique de réservations</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="auth-form-section">
+            <div class="auth-form-container">
+                <div class="auth-header">
+                    <h1>Créer un compte</h1>
+                    <p>Remplissez le formulaire pour vous inscrire</p>
+                </div>
+
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger" role="alert">
+                        @ViewBag.Error
+                    </div>
+                }
+
+                <form method="post" asp-action="Register" asp-controller="Account" class="auth-form" id="registerForm">
+                    @Html.AntiForgeryToken()
+                    
+                    <div class="form-group">
+                        <label class="form-label">
+                            <i class="fas fa-user"></i>
+                            Nom complet
+                        </label>
+                        <input type="text" name="nom" id="nom" class="form-control" placeholder="Votre nom" required>
+                        <small class="form-text text-muted">Lettres uniquement, pas de chiffres</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <i class="fas fa-envelope"></i>
+                            Email
+                        </label>
+                        <input type="email" name="email" class="form-control" placeholder="votre&#64;email.com" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <i class="fas fa-phone"></i>
+                            Numéro de téléphone
+                        </label>
+                        <input type="tel" name="telephone" id="telephone" class="form-control" placeholder="20 123 456" required>
+                        <small class="form-text text-muted">Format : 20 123 456 ou +216 20 123 456</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <i class="fas fa-lock"></i>
+                            Mot de passe
+                        </label>
+                        <div class="password-input">
+                            <input type="password" name="password" id="password" class="form-control" 
+                                   placeholder="••••••••" required minlength="6">
+                            <button type="button" class="toggle-password" onclick="togglePassword(this)">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="password-requirements mt-2">
+                            <small class="d-block text-muted">Le mot de passe doit contenir :</small>
+                            <div class="requirement" id="req-length">
+                                <i class="fas fa-circle text-muted" style="font-size: 6px; vertical-align: middle;"></i>
+                                <small class="text-muted">Au moins 6 caractères</small>
+                            </div>
+                            <div class="requirement" id="req-special">
+                                <i class="fas fa-circle text-muted" style="font-size: 6px; vertical-align: middle;"></i>
+                                <small class="text-muted">Au moins 1 caractère spécial</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-auth">
+                        <span>S'inscrire</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </form>
+
+                <div class="auth-footer">
+                    <p>Déjà un compte ?</p>
+                    <a asp-controller="Account" asp-action="Login" class="btn-register-link">
+                        Se connecter
+                        <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function togglePassword(btn) {
+            var input = btn.parentElement.querySelector('input');
+            var icon = btn.querySelector('i');
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        // Bloquer les chiffres dans le champ nom
+        document.getElementById('nom').addEventListener('keypress', function(e) {
+            if (/\d/.test(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        // Supprimer les chiffres si collés
+        document.getElementById('nom').addEventListener('input', function(e) {
+            this.value = this.value.replace(/[0-9]/g, '');
+        });
+
+        // Caractères spéciaux autorisés (éviter d'utiliser le symbole arobase littéral)
+        // Utiliser l'échappement Unicode pour le caractère arobase afin que Razor ne l'interprète pas
+        var specialChars = ['!', '\u0040', '#', '$', '%', '^', '&', '*', '(', ')', '_', '+', '-', '=', '[', ']', '{', '}', ';', ':', '\\', '|', ',', '.', '/', '?'];
+
+        // Validation en temps réel du mot de passe
+        document.getElementById('password').addEventListener('input', function(e) {
+            var password = e.target.value;
+            
+            // Vérifier longueur
+            var reqLength = document.getElementById('req-length');
+            if (password.length >= 6) {
+                reqLength.querySelector('i').className = 'fas fa-check-circle text-success';
+                reqLength.querySelector('small').className = 'text-success';
+            } else {
+                reqLength.querySelector('i').className = 'fas fa-circle text-muted';
+                reqLength.querySelector('small').className = 'text-muted';
+            }
+            
+            // Vérifier caractère spécial (avec boucle manuelle)
+            var reqSpecial = document.getElementById('req-special');
+            var hasSpecial = false;
+            for (var i = 0; i < password.length; i++) {
+                for (var j = 0; j < specialChars.length; j++) {
+                    if (password.charAt(i) === specialChars[j]) {
+                        hasSpecial = true;
+                        break;
+                    }
+                }
+                if (hasSpecial) break;
+            }
+            
+            if (hasSpecial) {
+                reqSpecial.querySelector('i').className = 'fas fa-check-circle text-success';
+                reqSpecial.querySelector('small').className = 'text-success';
+            } else {
+                reqSpecial.querySelector('i').className = 'fas fa-circle text-muted';
+                reqSpecial.querySelector('small').className = 'text-muted';
+            }
+        });
+
+        // Validation finale avant soumission
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            var nom = document.getElementById('nom').value;
+            var password = document.getElementById('password').value;
+            var telephone = document.getElementById('telephone').value;
+            
+            var errors = [];
+            
+            // Vérifier nom sans chiffres
+            if (/\d/.test(nom)) {
+                errors.push('Le nom ne doit pas contenir de chiffres');
+            }
+            
+            // Vérifier mot de passe (caractère spécial) — même logique que ci-dessus
+            var hasSpecial = false;
+            for (var i = 0; i < password.length; i++) {
+                for (var j = 0; j < specialChars.length; j++) {
+                    if (password.charAt(i) === specialChars[j]) {
+                        hasSpecial = true;
+                        break;
+                    }
+                }
+                if (hasSpecial) break;
+            }
+            
+            if (!hasSpecial) {
+                errors.push('Le mot de passe doit contenir au moins un caractère spécial');
+            }
+            
+            // Vérifier téléphone
+            if (telephone.length < 8) {
+                errors.push('Le numéro de téléphone doit contenir au moins 8 chiffres');
+            }
+            
+            if (errors.length > 0) {
+                e.preventDefault();
+                alert(errors.join('\n'));
+                return false;
+            }
+        });
+    </script>
+}

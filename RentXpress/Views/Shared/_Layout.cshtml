@@ -1,0 +1,226 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - RentXpress</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/RentXpress.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    @{
+        var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+        var action = ViewContext.RouteData.Values["action"]?.ToString();
+        var isAuthPage = controller == "Account" && (action == "Login" || action == "Register");
+        var isAdminPage = controller == "Admin";
+    
+        // Utiliser Context (avec majuscule) au lieu de HttpContext
+        var userId = Context.Session.GetInt32("UserId");
+        var isConnected = userId != null;
+        var userName = Context.Session.GetString("UserName") ?? "Utilisateur";
+        var firstLetter = userName.Substring(0, 1).ToUpper();
+    }
+
+    @if (!isAuthPage)
+    {
+        @if (isAdminPage)
+        {
+            <!-- NAVBAR ADMIN - LOGO GAUCHE + PROFIL DROITE -->
+            <header class="fixed-top">
+                <nav class="navbar navbar-light bg-white py-3">
+                    <div class="container">
+                        <!-- Logo à gauche -->
+                        <a class="navbar-brand d-flex align-items-center" asp-controller="Admin" asp-action="Dashboard">
+                            <i class="fas fa-car-side me-2 text-primary"></i>
+                            <span class="fw-bold text-primary">RentXpress</span>
+                        </a>
+
+                        <!-- Cercle profil à droite -->
+                        <div class="dropdown">
+                            <button class="btn btn-profile dropdown-toggle" type="button" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                <span class="profile-circle">@firstLetter</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileDropdown">
+                                <li class="dropdown-header">@userName</li>
+                                <li><span class="dropdown-item-text text-muted"><i class="fas fa-shield-alt me-2"></i>Administrateur</span></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="dropdown-item text-danger">
+                                            <i class="fas fa-sign-out-alt me-2"></i>Déconnexion
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </nav>
+            </header>
+            <div class="navbar-spacer"></div>
+        }
+        else if (isConnected)
+        {
+            <!-- NAVBAR CLIENT CONNECTÉ - LOGO + LIENS + MES RÉSERVATIONS + PROFIL -->
+            <header class="fixed-top">
+                <nav class="navbar navbar-expand-lg navbar-light bg-white py-3">
+                    <div class="container">
+                        <!-- Logo à gauche -->
+                        <a class="navbar-brand d-flex align-items-center" asp-controller="Home" asp-action="Index">
+                            <i class="fas fa-car-side me-2 text-primary"></i>
+                            <span class="fw-bold text-primary">RentXpress</span>
+                        </a>
+
+                        <!-- Liens de navigation centraux -->
+                        <div class="collapse navbar-collapse" id="navbarNav">
+                            <ul class="navbar-nav mx-auto">
+                                <li class="nav-item">
+                                    <a class="nav-link px-3 fw-medium" href="#vehicules">Véhicules</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link px-3 fw-medium" href="#avantages">Avantages</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link px-3 fw-medium" asp-controller="Reservations" asp-action="MesReservations">
+                                        <i class="fas fa-calendar-check me-1"></i>Mes Réservations
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link px-3 fw-medium" href="#contact">Contact</a>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Droite : Bouton Réserver + Cercle Profil -->
+                        <div class="d-flex align-items-center gap-3">
+                            <!-- Bouton Réserver -->
+                            <a class="btn btn-primary text-white px-4 rounded-pill" href="#vehicules">
+                                <i class="fas fa-calendar-plus me-2"></i>Réserver
+                            </a>
+
+                            <!-- Cercle profil avec dropdown -->
+                            <div class="dropdown">
+                                <button class="btn btn-profile dropdown-toggle" type="button" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <span class="profile-circle">@firstLetter</span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileDropdown">
+                                    <li class="dropdown-header">@userName</li>
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Reservation" asp-action="MesReservations">
+                                            <i class="fas fa-calendar-check me-2"></i>Mes Réservations
+                                        </a>
+                                    </li>
+                                    <li><span class="dropdown-item-text text-muted"><i class="fas fa-user me-2"></i>Client</span></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="dropdown-item text-danger">
+                                                <i class="fas fa-sign-out-alt me-2"></i>Déconnexion
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </nav>
+            </header>
+            <div class="navbar-spacer"></div>
+        }
+        else
+        {
+            <!-- NAVBAR VISITEUR - COMPLET AVEC CONNEXION -->
+            <header class="fixed-top">
+                <nav class="navbar navbar-expand-lg navbar-light bg-white py-3">
+                    <div class="container">
+                        <a class="navbar-brand d-flex align-items-center" asp-area="" asp-controller="Home" asp-action="Index">
+                            <i class="fas fa-car-side me-2 text-primary"></i>
+                            <span class="fw-bold text-primary">RentXpress</span>
+                        </a>
+                        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                                aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                            <span class="navbar-toggler-icon"></span>
+                        </button>
+                        <div class="collapse navbar-collapse" id="navbarNav">
+                            <ul class="navbar-nav mx-auto">
+                                <li class="nav-item">
+                                    <a class="nav-link px-3 fw-medium" href="#vehicules">Véhicules</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link px-3 fw-medium" href="#avantages">Avantages</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link px-3 fw-medium" href="#contact">Contact</a>
+                                </li>
+                            </ul>
+                            <div class="d-flex align-items-center gap-3">
+                                <a class="nav-link fw-medium text-dark" asp-controller="Account" asp-action="Login">Connexion</a>
+                                <!-- Bouton Réserver redirige vers Login si non connecté -->
+                                <a class="btn btn-primary text-white px-4 rounded-pill"
+                                       asp-controller="Account"
+                                       asp-action="Login"
+                                       asp-route-returnUrl="@Url.Action("MesReservations", "Reservation")">
+                                    <i class="fas fa-calendar-plus me-2"></i>Réserver
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </nav>
+            </header>
+            <div class="navbar-spacer"></div>
+        }
+    }
+
+    <!-- MAIN CONTENT -->
+    <main role="main" class="@(isAuthPage ? "auth-main" : "")">
+        @RenderBody()
+    </main>
+
+    <!-- FOOTER UNIQUEMENT SUR LA PAGE D'ACCUEIL -->
+    @if (controller == "Home" && action == "Index")
+    {
+        <footer id="contact" class="footer">
+            <div class="container">
+                <div class="row">
+                    <div class="col-md-4 mb-4">
+                        <a class="navbar-brand d-flex align-items-center mb-3" href="#">
+                            <i class="fas fa-car-side me-2 text-white"></i>
+                            <span class="fw-bold text-white">RentXpress</span>
+                        </a>
+                        <p class="text-white-50">Votre partenaire de confiance pour la location de voitures au Maroc.</p>
+                    </div>
+                    <div class="col-md-4 mb-4">
+                        <h5 class="text-white mb-3">Liens rapides</h5>
+                        <ul class="list-unstyled">
+                            <li class="mb-2"><a class="text-white-50 text-decoration-none" href="#vehicules">Véhicules</a></li>
+                            <li class="mb-2"><a class="text-white-50 text-decoration-none" href="#avantages">Avantages</a></li>
+                            <li class="mb-2"><a class="text-white-50 text-decoration-none" href="#contact">Contact</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4 mb-4">
+                        <h5 class="text-white mb-3">Contact</h5>
+                        <ul class="list-unstyled text-white-50">
+                            <li class="mb-2"><i class="fas fa-map-marker-alt me-2"></i>Casablanca, Maroc</li>
+                            <li class="mb-2"><i class="fas fa-phone me-2"></i>+212 600 000 000</li>
+                            <li class="mb-2"><i class="fas fa-envelope me-2"></i>contact@rentxpress.ma</li>
+                        </ul>
+                    </div>
+                </div>
+                <hr class="border-secondary my-4">
+                <div class="text-center text-white-50">
+                    <small>&copy; 2026 RentXpress. Tous droits réservés.</small>
+                </div>
+            </div>
+        </footer>
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

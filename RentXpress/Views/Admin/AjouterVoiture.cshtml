@@ -1,0 +1,159 @@
+﻿@{
+    ViewData["Title"] = "Ajouter un véhicule";
+    Layout = "_Layout";
+}
+
+@model RentXpress.Models.Voiture
+
+<div class="admin-dashboard py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <div class="card shadow-lg border-0">
+                    <div class="card-header bg-white py-4">
+                        <h4 class="mb-0">
+                            <i class="fas fa-car text-primary me-2"></i>
+                            Ajouter un véhicule
+                        </h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <a asp-action="Vehicules" asp-controller="Admin" class="btn btn-outline-secondary mb-4">
+                            <i class="fas fa-arrow-left me-2"></i>Retour aux véhicules
+                        </a>
+
+                        @if (ViewBag.Error != null)
+                        {
+                            <div class="alert alert-danger" role="alert">
+                                @ViewBag.Error
+                            </div>
+                        }
+
+                        <form method="post" asp-action="AjouterVoiture" asp-controller="Admin" class="auth-form" enctype="multipart/form-data">
+                            @Html.AntiForgeryToken()
+
+                            <!-- Champ d'upload d'image avec icône -->
+                            <div class="form-group mb-4">
+                                <label class="form-label">
+                                    <i class="fas fa-image me-2"></i>Photo du véhicule
+                                </label>
+                                <div class="image-upload-container border rounded p-3 text-center" style="border-style: dashed !important; cursor: pointer; transition: all 0.3s ease;">
+                                    <input type="file" name="ImageFile" id="ImageFile" class="d-none" accept="image/*" onchange="previewImage(this)">
+                                    <label for="ImageFile" class="mb-0 w-100" style="cursor: pointer;">
+                                        <div id="imagePreview" class="mb-2">
+                                            <i class="fas fa-cloud-upload-alt fa-3x text-muted"></i>
+                                        </div>
+                                        <p class="text-muted mb-1">Cliquez pour sélectionner une image</p>
+                                        <small class="text-muted">Formats acceptés : JPG, PNG, WEBP</small>
+                                    </label>
+                                </div>
+                                <small class="form-text text-muted mt-1">
+                                    <i class="fas fa-info-circle me-1"></i>Image recommandée : 800x600px, max 5MB
+                                </small>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group mb-3">
+                                        <label class="form-label">
+                                            <i class="fas fa-tag me-2"></i>Marque
+                                        </label>
+                                        <input type="text" asp-for="Marque" class="form-control" placeholder="Ex: Renault" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">
+                                                <i class="fas fa-car-side me-2"></i>Modèle
+                                            </label>
+                                            <input type="text" asp-for="Modele" class="form-control" placeholder="Ex: Clio" required>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group mb-3">
+                                        <label class="form-label">
+                                            <i class="fas fa-id-card me-2"></i>Immatriculation
+                                        </label>
+                                        <input type="text" asp-for="Immatriculation" class="form-control" placeholder="Ex: 12345-A-6" required>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="form-group mb-3">
+                                                    <label class="form-label">
+                                                        <i class="fas fa-money-bill me-2"></i>Prix par jour (D)
+                                                    </label>
+                                                    <input type="number" asp-for="PrixParJour" class="form-control" placeholder="Ex: 350" step="0.01" min="0" required>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="form-group mb-3">
+                                                        <label class="form-label">
+                                                            <i class="fas fa-wrench me-2"></i>Prochaine maintenance
+                                                        </label>
+                                                        <input type="date" asp-for="ProchainMaintenance" class="form-control" required>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="form-group mb-4">
+                                                    <label class="form-label">
+                                                        <i class="fas fa-info-circle me-2"></i>Statut initial
+                                                    </label>
+                                                    <select class="form-control" disabled>
+                                                        <option value="Disponible">Disponible (par défaut)</option>
+                                                    </select>
+                                                    <small class="form-text text-muted">Le statut sera automatiquement défini à "Disponible"</small>
+                                                </div>
+
+                                                <button type="submit" class="btn-auth w-100">
+                                                    <i class="fas fa-plus me-2"></i>
+                                                    <span>Ajouter le véhicule</span>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @section Scripts {
+                        <script>
+                            // Définir la date de maintenance par défaut à +3 mois
+                            document.addEventListener('DOMContentLoaded', function() {
+                                var dateInput = document.querySelector('input[type="date"]');
+                                if (dateInput && !dateInput.value) {
+                                    var today = new Date();
+                                    today.setMonth(today.getMonth() + 3);
+                                    dateInput.value = today.toISOString().split('T')[0];
+                                }
+                            });
+
+                            // Fonction de prévisualisation de l'image
+                            function previewImage(input) {
+                                var preview = document.getElementById('imagePreview');
+            
+                                if (input.files && input.files[0]) {
+                                    var reader = new FileReader();
+                
+                                    reader.onload = function(e) {
+                                        preview.innerHTML = '<img src="' + e.target.result + '" class="img-fluid rounded" style="max-height: 200px;" alt="Aperçu du véhicule">';
+                                    }
+                
+                                    reader.readAsDataURL(input.files[0]);
+                                } else {
+                                    preview.innerHTML = '<i class="fas fa-cloud-upload-alt fa-3x text-muted"></i>';
+                                }
+                            }
+
+                            // Effet visuel au survol de la zone d'upload
+                            document.querySelector('.image-upload-container').addEventListener('mouseenter', function() {
+                                this.classList.add('bg-light');
+                            });
+
+                            document.querySelector('.image-upload-container').addEventListener('mouseleave', function() {
+                                this.classList.remove('bg-light');
+                            });
+                        </script>
+                    }

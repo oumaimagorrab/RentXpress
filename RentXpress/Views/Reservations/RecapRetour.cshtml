@@ -1,0 +1,201 @@
+﻿@model Reservation
+
+@{
+    ViewData["Title"] = "Récapitulatif du Retour";
+    
+    // CORRECTION : Retard uniquement si DateRetour > DateFin (strictement)
+    bool estEnRetard = Model.DateRetour.HasValue && Model.DateRetour.Value.Date > Model.DateFin.Date;
+    
+    string borderClass = estEnRetard ? "border-danger" : "border-success";
+    string headerClass = estEnRetard ? "bg-danger" : "bg-success";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-lg @borderClass">
+                <div class="card-header @headerClass text-white text-center py-3">
+                    <h3 class="mb-0">
+                        <i class="fas fa-clipboard-check me-2"></i>
+                        Récapitulatif du Retour
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+
+                    <!-- Info véhicule -->
+                    <div class="text-center mb-4">
+                        <h4>@Model.Voiture.Marque @Model.Voiture.Modele</h4>
+                        <p class="text-muted">@Model.Voiture.Immatriculation</p>
+                        <p>Client : <strong>@Model.Utilisateur.Nom</strong></p>
+                        <span class="badge bg-success fs-6">@Model.Statut</span>
+                    </div>
+
+                    <hr>
+
+                    <!-- Dates -->
+                    <div class="mb-4">
+                        <h6 class="text-muted text-center mb-3">Période de location</h6>
+                        <div class="row text-center">
+                            <div class="col-md-4">
+                                <small class="text-muted d-block">Date début</small>
+                                <strong>@Model.DateDebut.ToShortDateString()</strong>
+                            </div>
+                            <div class="col-md-4">
+                                <small class="text-muted d-block">Date fin prévue</small>
+                                <strong>@Model.DateFin.ToShortDateString()</strong>
+                            </div>
+                            <div class="col-md-4">
+                                <small class="text-muted d-block">Retourné le</small>
+                                <strong class="@(estEnRetard ? "text-danger" : "text-success")">
+                                    @Model.DateRetour?.ToShortDateString()
+                                </strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <!-- ═══════════════════════════════════════════════════════ -->
+                    <!-- ÉTAPE 1 : Calcul du retard -->
+                    <!-- ═══════════════════════════════════════════════════════ -->
+                    @if (estEnRetard)
+                    {
+                        <div class="d-flex justify-content-between align-items-center p-3 rounded mb-2 bg-danger bg-opacity-10">
+                            <div>
+                                <i class="fas fa-clock text-danger me-2"></i>
+                                <strong>1. Calcul du retard</strong>
+                            </div>
+                            <span class="badge bg-danger fs-6">
+                                @(Model.DateRetour.Value.Date - Model.DateFin.Date).Days jour(s)
+                            </span>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-flex justify-content-between align-items-center p-3 rounded mb-2 bg-success bg-opacity-10">
+                            <div>
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <strong>1. Calcul du retard</strong>
+                            </div>
+                            <span class="badge bg-success">
+                                <i class="fas fa-check me-1"></i> 0 jour(s) — Aucun retard
+                            </span>
+                        </div>
+                    }
+
+                    <!-- ═══════════════════════════════════════════════════════ -->
+                    <!-- ÉTAPE 2 : Pénalité -->
+                    <!-- ═══════════════════════════════════════════════════════ -->
+                    @if (estEnRetard && Model.Penalite != null)
+                    {
+                        <div class="d-flex justify-content-between align-items-center p-3 rounded mb-2 bg-warning bg-opacity-10">
+                            <div>
+                                <i class="fas fa-percentage text-warning me-2"></i>
+                                <strong>2. Calcul des pénalités</strong>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-secondary d-block mb-1">
+                                    @Model.Penalite.NbJoursRetard jour(s) × tarif journalier
+                                </span>
+                                <span class="badge bg-danger fs-6">
+                                    Total +20% : @Model.Penalite.Montant D
+                                </span>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-flex justify-content-between align-items-center p-3 rounded mb-2 bg-success bg-opacity-10">
+                            <div>
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <strong>2. Calcul des pénalités</strong>
+                            </div>
+                            <span class="badge bg-success">
+                                <i class="fas fa-check me-1"></i> 0 D — Aucune pénalité
+                            </span>
+                        </div>
+                    }
+
+                    <!-- ═══════════════════════════════════════════════════════ -->
+                    <!-- ÉTAPE 3 : Caution -->
+                    <!-- ═══════════════════════════════════════════════════════ -->
+                    <div class="d-flex justify-content-between align-items-center p-3 rounded mb-2 bg-secondary bg-opacity-10">
+                        <div>
+                            <i class="fas fa-minus-circle text-secondary me-2"></i>
+                            <strong>3. Déduction de la caution</strong>
+                        </div>
+                        <div class="text-end">
+                            <span class="text-muted d-block">
+                                Caution initiale : @Model.Caution?.Montant D
+                            </span>
+                            @if (estEnRetard && Model.Penalite != null)
+                            {
+                                <span class="badge bg-danger">- @Model.Penalite.Montant D</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">- 0 D (aucune déduction)</span>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- ═══════════════════════════════════════════════════════ -->
+                    <!-- ÉTAPE 4 : Remboursement -->
+                    <!-- ═══════════════════════════════════════════════════════ -->
+                    @{
+                        float rembourse = Model.Caution?.Montant ?? 0;
+                        if (estEnRetard && Model.Penalite != null)
+                        {
+                            rembourse -= Model.Penalite.Montant;
+                        }
+                    }
+                    
+                    <div class="d-flex justify-content-between align-items-center p-3 rounded mb-3 bg-success bg-opacity-25">
+                        <div>
+                            <i class="fas fa-money-bill-wave text-success me-2"></i>
+                            <strong>4. Remboursement au client</strong>
+                        </div>
+                        <span class="badge bg-success fs-5">
+                            @rembourse D @(estEnRetard ? "(partiel)" : "(total)")
+                        </span>
+                    </div>
+
+                    <!-- Note du véhicule -->
+                    @if (Model.Avis != null)
+                    {
+                        <div class="text-center mt-4 p-3 bg-light rounded">
+                            <h6 class="text-muted">Note du véhicule</h6>
+                            <div class="text-warning fs-3">
+                                @for (int i = 0; i < Model.Avis.note; i++)
+                                {
+                                    <i class="fas fa-star"></i>
+                                }
+                                @for (int i = Model.Avis.note; i < 5; i++)
+                                {
+                                    <i class="far fa-star"></i>
+                                }
+                            </div>
+                            <small class="text-muted">@Model.Avis.note/5</small>
+                        </div>
+                    }
+
+                    <!-- Message de félicitations si pas de retard -->
+                    @if (!estEnRetard)
+                    {
+                        <div class="alert alert-success mt-3 text-center">
+                            <i class="fas fa-thumbs-up me-2"></i>
+                            <strong>Excellent !</strong> Vous avez retourné le véhicule dans les délais.
+                            Merci pour votre ponctualité !
+                        </div>
+                    }
+
+                    <div class="d-grid gap-2 mt-4">
+                        <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-lg">
+                            <i class="fas fa-home me-2"></i>Retour à l'accueil
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

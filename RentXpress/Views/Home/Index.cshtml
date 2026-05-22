@@ -1,0 +1,297 @@
+﻿@using System.Linq
+@model List<RentXpress.Models.Voiture>
+
+@{
+    ViewData["Title"] = "Accueil";
+    var today = DateTime.Now.Date;
+}
+
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <div class="hero-content">
+            <h1 class="hero-title">Louez la voiture<br><span>de vos rêves</span></h1>
+            <p class="hero-subtitle">Large choix de véhicules, tarifs imbattables et réservation en quelques clics.</p>
+            
+            <div class="search-box">
+                <form method="get" asp-action="Index" asp-controller="Home" class="row g-3 align-items-center">
+                    <div class="col-md-10">
+                        <div class="search-field d-flex align-items-center gap-3">
+                            <i class="fas fa-search"></i>
+                            <input type="text" name="search" class="form-control border-0 bg-transparent"
+                                   placeholder="Rechercher par marque, modèle..."
+                                   value="@ViewBag.SearchTerm"
+                                   style="font-size: 1.1rem; padding: 0.75rem;">
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-search w-100">
+                            <i class="fas fa-search me-2"></i>Rechercher
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section Véhicules -->
+<section id="vehicules" class="py-5 my-5">
+    <div class="container">
+        <div class="text-center">
+            <p class="section-subtitle">NOTRE FLOTTE</p>
+            <h2 class="section-title">
+                @if (!string.IsNullOrEmpty(ViewBag.SearchTerm))
+                {
+                    <span>Résultats pour "@ViewBag.SearchTerm"</span>
+                }
+                else
+                {
+                    <span>Nos Véhicules</span>
+                }
+            </h2>
+        </div>
+        
+        @if (Model != null && Model.Count > 0)
+        {
+            <div class="row g-4">
+                @foreach (var voiture in Model)
+                {
+                    // Récupérer les réservations actives
+                    var reservationsActives = voiture.Reservations?
+                        .Where(r => r.DateFin >= today)
+                        .OrderBy(r => r.DateDebut)
+                        .ToList() ?? new List<Reservation>();
+                    
+                    var dateMaintenance = voiture.ProchainMaintenance;
+                    var estEnMaintenance = dateMaintenance <= today.AddDays(7) && dateMaintenance >= today;
+                    var estActuellementReserve = reservationsActives.Any(r => r.DateDebut <= today && r.DateFin >= today);
+                    
+                    // Calculer prochaine dispo
+                    DateTime? prochaineDispo = null;
+                    if (!estActuellementReserve && !estEnMaintenance)
+                    {
+                        prochaineDispo = today;
+                    }
+                    else
+                    {
+                        prochaineDispo = CalculerProchaineDispoSimple(reservationsActives, dateMaintenance, today);
+                    }
+                    
+                    <div class="col-md-6 col-lg-3">
+                        <div class="vehicle-card h-100 @(estActuellementReserve ? "border-warning" : "") @(estEnMaintenance ? "border-danger" : "")">
+                            <!-- Badge de statut -->
+                            <div class="position-absolute top-0 end-0 m-2" style="z-index: 10;">
+                                @if (estActuellementReserve)
+                                {
+                                    <span class="badge bg-warning text-dark">
+                                        <i class="fas fa-clock me-1"></i>Réservé
+                                    </span>
+                                }
+                                else if (estEnMaintenance)
+                                {
+                                    <span class="badge bg-danger">
+                                        <i class="fas fa-wrench me-1"></i>Maintenance
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check-circle me-1"></i>Disponible
+                                    </span>
+                                }
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(voiture.ImageUrl))
+                            {
+                                <img src="@voiture.ImageUrl" alt="@voiture.Marque @voiture.Modele"
+                                     class="vehicle-image" style="height: 200px; object-fit: cover;">
+                            }
+                            else
+                            {
+                                <div class="vehicle-image d-flex align-items-center justify-content-center bg-light"
+                                     style="height: 200px;">
+                                    <i class="fas fa-car text-secondary fa-3x"></i>
+                                </div>
+                            }
+                            
+                            <div class="p-4">
+                                <p class="vehicle-category">@voiture.Marque.ToUpper()</p>
+                                <h3 class="vehicle-name">@voiture.Modele</h3>
+                                
+                                <!-- Informations de disponibilité -->
+                                <div class="availability-info mb-3">
+                                    @if (reservationsActives.Any())
+                                    {
+                                        <div class="alert alert-light border p-2 mb-2">
+                                            <small class="fw-bold text-muted d-block mb-1">
+                                                <i class="fas fa-calendar-alt me-1"></i>Périodes réservées :
+                                            </small>
+                                            @foreach (var res in reservationsActives.Take(2))
+                                            {
+                                                <div class="small text-danger">
+                                                    <i class="fas fa-ban me-1"></i>
+                                                    Du @res.DateDebut.ToShortDateString() au @res.DateFin.ToShortDateString()
+                                                </div>
+                                            }
+                                            @if (reservationsActives.Count > 2)
+                                            {
+                                                <small class="text-muted">+ @(reservationsActives.Count - 2) autres...</small>
+                                            }
+                                        </div>
+                                    }
+                                    
+                                    @if (dateMaintenance > today)
+                                    {
+                                        <div class="alert @(estEnMaintenance ? "alert-danger" : "alert-info") border p-2 mb-2">
+                                            <small>
+                                                <i class="fas fa-wrench me-1"></i>
+                                                Maintenance : @dateMaintenance.ToShortDateString()
+                                            </small>
+                                        </div>
+                                    }
+                                    
+                                    @if (prochaineDispo.HasValue)
+                                    {
+                                        <div class="alert alert-success border p-2">
+                                            <small class="fw-bold">
+                                                <i class="fas fa-calendar-check me-1"></i>
+                                                @if (prochaineDispo.Value == today)
+                                                {
+                                                    <span>Disponible aujourd'hui</span>
+                                                }
+                                                else
+                                                {
+                                                    <span>Prochaine dispo : @prochaineDispo.Value.ToShortDateString()</span>
+                                                }
+                                            </small>
+                                        </div>
+                                    }
+                                </div>
+                                
+                                <div class="d-flex justify-content-between align-items-center mt-3">
+                                    <div class="vehicle-price">@voiture.PrixParJour <span>D/jour</span></div>
+                                    
+                                    @{
+                                        var userId = Context.Session.GetInt32("UserId");
+                                    }
+                                    
+                                    @if (userId != null)
+                                    {
+                                        <a asp-action="Reserver" asp-controller="Reservations" asp-route-id="@voiture.Id"
+                                               class="btn btn-primary px-3">
+                                            <i class="fas fa-calendar-plus me-1"></i>Réserver
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a asp-action="Login" asp-controller="Account"
+                                               asp-route-returnUrl="@Url.Action("Reserver", "Reservations", new { id = voiture.Id })"
+                                               class="btn btn-primary px-3">
+                                            <i class="fas fa-calendar-plus me-1"></i>Réserver
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info text-center">
+                <i class="fas fa-info-circle me-2"></i>
+                Aucun véhicule trouvé.
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Section Avantages -->
+<section id="avantages" class="features-section py-5">
+    <div class="container py-4">
+        <div class="text-center">
+            <p class="section-subtitle">POURQUOI NOUS CHOISIR</p>
+            <h2 class="section-title">L'expérience RentXpress</h2>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="feature-card h-100">
+                    <div class="feature-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h4 class="feature-title">Assurance complète</h4>
+                    <p class="feature-desc">Tous nos véhicules sont couverts par une assurance tous risques.</p>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-3">
+                <div class="feature-card h-100">
+                    <div class="feature-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <h4 class="feature-title">Réservation rapide</h4>
+                    <p class="feature-desc">Réservez en moins de 2 minutes, sans paperasse inutile.</p>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-3">
+                <div class="feature-card h-100">
+                    <div class="feature-icon">
+                        <i class="fas fa-credit-card"></i>
+                    </div>
+                    <h4 class="feature-title">Meilleurs prix</h4>
+                    <p class="feature-desc">Tarifs transparents, sans frais cachés ni surprises.</p>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-3">
+                <div class="feature-card h-100">
+                    <div class="feature-icon">
+                        <i class="fas fa-headset"></i>
+                    </div>
+                    <h4 class="feature-title">Support 24/7</h4>
+                    <p class="feature-desc">Notre équipe est disponible à tout moment pour vous aider.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="py-5"></div>
+
+@functions {
+    private DateTime? CalculerProchaineDispoSimple(List<Reservation> reservations, DateTime dateMaintenance, DateTime today)
+    {
+        if (reservations == null || !reservations.Any())
+        {
+            if (dateMaintenance > today)
+                return dateMaintenance.AddDays(1);
+            return today;
+        }
+        
+        DateTime dateCheck = today;
+        
+        foreach (var res in reservations.OrderBy(r => r.DateDebut))
+        {
+            if (dateCheck < res.DateDebut)
+            {
+                // Vérifier la maintenance dans ce créneau
+                if (dateMaintenance >= dateCheck && dateMaintenance < res.DateDebut)
+                {
+                    return dateMaintenance.AddDays(1);
+                }
+                return dateCheck;
+            }
+            dateCheck = res.DateFin.AddDays(1);
+        }
+        
+        // Après la dernière réservation
+        if (dateMaintenance >= dateCheck)
+            return dateMaintenance.AddDays(1);
+            
+        return dateCheck;
+    }
+}

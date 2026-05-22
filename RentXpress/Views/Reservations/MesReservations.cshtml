@@ -1,0 +1,179 @@
+﻿@model List<RentXpress.Models.Reservation>
+
+@{
+    ViewData["Title"] = "Mes Réservations";
+    Layout = "_Layout";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-white py-4">
+                    <h4 class="mb-0">
+                        <i class="fas fa-calendar-check text-primary me-2"></i>
+                        Mes Réservations
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            @TempData["Success"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    @if (Model != null && Model.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Véhicule</th>
+                                        <th>Image</th>
+                                        <th>Période</th>
+                                        <th>Jours</th>
+                                        <th>Location</th>
+                                        <th>Caution</th>
+                                        <th>Total</th>
+                                        <th>Statut</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var res in Model)
+                                    {
+                                        var nbJours = (res.DateFin - res.DateDebut).Days;
+                                        var montantCaution = res.Caution?.Montant ?? 5000;
+                                        var montantTotal = res.MontantLocation + montantCaution;
+
+                                        // Calcul du temps écoulé depuis la réservation
+                                        var tempsEcoule = DateTime.Now - res.DateReservation;
+                                        var heuresDepuisReservation = tempsEcoule.TotalHours;
+                                        var peutAnnuler = res.Statut == "Active" && heuresDepuisReservation < 24;
+
+                                        <tr class="@(res.Statut == "Annulée" ? "table-secondary" : "")">
+                                            <td>
+                                                <strong>@res.Voiture?.Marque @res.Voiture?.Modele</strong>
+                                                <br>
+                                                <small class="text-muted">@res.Voiture?.Immatriculation</small>
+                                            </td>
+                                            <td>
+                                                @if (!string.IsNullOrEmpty(res.Voiture?.ImageUrl))
+                                                {
+                                                    <img src="@res.Voiture.ImageUrl" alt="@res.Voiture.Marque" style="width: 80px; height: 60px; object-fit: cover; border-radius: 4px;">
+                                                }
+                                                else
+                                                {
+                                                    <div class="bg-light d-flex align-items-center justify-content-center" style="width: 80px; height: 60px; border-radius: 4px;">
+                                                        <i class="fas fa-car text-secondary"></i>
+                                                    </div>
+                                                }
+                                            </td>
+                                            <td>
+                                                <small>Du @res.DateDebut.ToShortDateString()</small>
+                                                <br>
+                                                <small>Au @res.DateFin.ToShortDateString()</small>
+                                            </td>
+                                            <td>@nbJours jour(s)</td>
+                                            <td><span class="badge bg-primary">@res.MontantLocation D</span></td>
+                                            <td>
+                                                @if (res.Caution != null && res.Caution.EstRemboursee)
+                                                {
+                                                    <span class="badge bg-success">@montantCaution D</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-warning text-dark">@montantCaution D</span>
+                                                }
+                                            </td>
+                                            <td><span class="badge bg-success">@montantTotal D</span></td>
+                                            <td>
+                                                @switch (res.Statut)
+                                                {
+                                                    case "Active":
+                                                        <span class="badge bg-success"><i class="fas fa-check me-1"></i>Active</span>
+                                                        break;
+                                                    case "Annulée":
+                                                        <span class="badge bg-secondary"><i class="fas fa-ban me-1"></i>Annulée</span>
+                                                        break;
+                                                    case "Terminée":
+                                                        <span class="badge bg-info"><i class="fas fa-flag-checkered me-1"></i>Terminée</span>
+                                                        break;
+                                                    default:
+                                                        <span class="badge bg-secondary">@res.Statut</span>
+                                                        break;
+                                                }
+                                            </td>
+                                            <!-- ═══════════════════════════════════════════════ -->
+                                            <!-- COLONNE ACTIONS : Tous les boutons ici -->
+                                            <!-- ═══════════════════════════════════════════════ -->
+                                            <td>
+                                                @if (res.Statut == "Active")
+                                                {
+                                                    @* Annuler (client) *@
+                                                    @if (peutAnnuler)
+                                                    {
+                                                        <span class="badge bg-info mb-1 d-block">
+                                                            <i class="fas fa-clock me-1"></i>
+                                                            @(Math.Floor(24 - heuresDepuisReservation)) h @(Math.Floor((24 - heuresDepuisReservation) * 60 % 60)) min
+                                                        </span>
+                                                        <form asp-action="AnnulerReservation" method="post" class="d-inline"
+                                                              onsubmit="return confirm('Annuler cette réservation ?');">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="id" value="@res.Id" />
+                                                            <button type="submit" class="btn btn-sm btn-outline-danger mb-1">
+                                                                <i class="fas fa-times me-1"></i>Annuler
+                                                            </button>
+                                                        </form>
+                                                    }
+                                                    else if (heuresDepuisReservation >= 24)
+                                                    {
+                                                        <span class="badge bg-secondary mb-1 d-block"><i class="fas fa-lock me-1"></i>Non annulable</span>
+                                                    }
+
+                                                    @* ─── RETOURNER : Visible pour tout le monde (test) ─── *@
+                                                    <a asp-action="Retourner" asp-controller="Reservations" asp-route-id="@res.Id"
+                                                           class="btn btn-sm btn-success">
+                                                        <i class="fas fa-undo me-1"></i>Retourner
+                                                    </a>
+                                                }
+                                                else if (res.Statut == "Annulée")
+                                                {
+                                                    <span class="badge bg-success"><i class="fas fa-undo me-1"></i>Remboursée</span>
+                                                }
+                                                else if (res.Statut == "Terminée")
+                                                {
+                                                    <span class="badge bg-info"><i class="fas fa-flag-checkered me-1"></i>Terminée</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">Aucune réservation</h5>
+                            <p>Vous n'avez pas encore effectué de réservation.</p>
+                            <a asp-action="Index" asp-controller="Home" class="btn btn-primary">
+                                <i class="fas fa-car me-2"></i>Voir les véhicules disponibles
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

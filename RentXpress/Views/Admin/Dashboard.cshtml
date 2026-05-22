@@ -1,0 +1,374 @@
+﻿@{
+    ViewData["Title"] = "Dashboard Admin";
+    Layout = "_Layout";
+}
+
+@using RentXpress.Models
+
+<div class="admin-dashboard py-5">
+    <div class="container">
+        <h1 class="mb-4">Dashboard Administrateur</h1>
+        
+        <!-- Messages -->
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @TempData["Success"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                @TempData["Error"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        <!-- Cartes statistiques -->
+        <div class="row g-4 mb-5">
+            <div class="col-md-4">
+                <div class="admin-card">
+                    <i class="fas fa-users"></i>
+                    <h3>@ViewBag.TotalUsers</h3>
+                    <p>Utilisateurs</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="admin-card">
+                    <i class="fas fa-car"></i>
+                    <h3>@ViewBag.TotalVoitures</h3>
+                    <p>Véhicules</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="admin-card">
+                    <i class="fas fa-calendar-check"></i>
+                    <h3>@ViewBag.TotalReservations</h3>
+                    <p>Réservations</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Onglets de navigation -->
+        <ul class="nav nav-tabs mb-4">
+            <li class="nav-item">
+                <a class="nav-link @(ViewBag.ActiveTab == "Utilisateurs" ? "active" : "")"
+                       asp-action="Utilisateurs" asp-controller="Admin">
+                    <i class="fas fa-users me-2"></i>Utilisateurs
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(ViewBag.ActiveTab == "Vehicules" ? "active" : "")"
+                       asp-action="Vehicules" asp-controller="Admin">
+                    <i class="fas fa-car me-2"></i>Véhicules
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(ViewBag.ActiveTab == "Reservations" ? "active" : "")"
+                       asp-action="Reservations" asp-controller="Admin">
+                    <i class="fas fa-calendar-check me-2"></i>Réservations
+                </a>
+            </li>
+        </ul>
+
+        <!-- CONTENU UTILISATEURS -->
+        @if (ViewBag.ActiveTab == "Utilisateurs")
+        {
+            <div class="card shadow-sm">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Liste des Utilisateurs</h5>
+                    <a asp-action="AjouterUtilisateur" asp-controller="Admin" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Ajouter
+                    </a>
+                </div>
+                <div class="card-body">
+                    @if (ViewBag.Clients != null && ViewBag.Clients.Count > 0)
+                    {
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Nom</th>
+                                    <th>Email</th>
+                                    <th>Téléphone</th>  <!-- NOUVELLE COLONNE -->
+                                    <th>Rôle</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var client in ViewBag.Clients as List<Utilisateur>)
+                                {
+                                    <tr>
+                                        <td>@client.Nom</td>
+                                        <td>@client.Email</td>
+                                        <td>
+                                            @if (!string.IsNullOrEmpty(client.Telephone))
+                                            {
+                                                <span class="text-muted">
+                                                    <i class="fas fa-phone me-1 text-success"></i>@client.Telephone
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary">Non renseigné</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <span class="badge @(client.Role == "Admin" ? "bg-danger" : "bg-success")">
+                                                @client.Role
+                                            </span>
+                                        </td>
+                                        <td>
+                                            @if (client.Role == "Client")
+                                            {
+                                                <form asp-action="PromouvoirAdmin" method="post" class="d-inline me-2">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@client.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-primary" title="Promouvoir Admin">
+                                                        <i class="fas fa-crown"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                            else if (client.Id != ViewBag.CurrentUserId)
+                                            {
+                                                <form asp-action="RetirerAdmin" method="post" class="d-inline me-2">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@client.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-warning" title="Rétrograder">
+                                                        <i class="fas fa-user"></i>
+                                                    </button>
+                                                </form>
+                                            }
+
+                                            @if (client.Id != ViewBag.CurrentUserId)
+                                            {
+                                                <form asp-action="SupprimerUtilisateur" method="post" class="d-inline"
+                                                      onsubmit="return confirm('Supprimer @client.Nom ?');">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@client.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary">Vous</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info">Aucun utilisateur trouvé.</div>
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- CONTENU VÉHICULES -->
+        @if (ViewBag.ActiveTab == "Vehicules")
+        {
+            <div class="card shadow-sm">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Liste des Véhicules</h5>
+                    <a asp-action="AjouterVoiture" asp-controller="Admin" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Ajouter
+                    </a>
+                </div>
+                <div class="card-body">
+                    @if (ViewBag.Voitures != null && ViewBag.Voitures.Count > 0)
+                    {
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Photo</th>
+                                    <th>Marque</th>
+                                    <th>Modèle</th>
+                                    <th>Immatriculation</th>
+                                    <th>Prix/Jour</th>
+                                    <th>Statut</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var voiture in ViewBag.Voitures as List<Voiture>)
+                                {
+                                    <tr>
+                                        <td style="width: 100px;">
+                                            @if (!string.IsNullOrEmpty(voiture.ImageUrl))
+                                            {
+                                                <img src="@voiture.ImageUrl" alt="@voiture.Marque @voiture.Modele"
+                                                     style="width: 80px; height: 60px; object-fit: cover; border-radius: 8px; border: 1px solid #ddd;">
+                                            }
+                                            else
+                                            {
+                                                <div class="d-flex align-items-center justify-content-center bg-light"
+                                                     style="width: 80px; height: 60px; border-radius: 8px; border: 1px solid #ddd;">
+                                                    <i class="fas fa-car text-secondary fa-2x"></i>
+                                                </div>
+                                            }
+                                        </td>
+                                
+                                        <td class="align-middle">@voiture.Marque</td>
+                                        <td class="align-middle">@voiture.Modele</td>
+                                        <td class="align-middle">@voiture.Immatriculation</td>
+                                        <td class="align-middle">@voiture.PrixParJour MAD</td>
+                                        <td class="align-middle">
+                                            <span class="badge @(
+                                                                                                  voiture.Status == "Disponible" ? "bg-success" :
+                                                                                                  voiture.Status == "Réservé" ? "bg-warning" :
+                                                                                                  voiture.Status == "En maintenance" ? "bg-info" : "bg-danger")">
+                                                @voiture.Status
+                                            </span>
+                                        </td>
+                                        <td class="align-middle">
+                                            <a asp-action="ModifierVoiture" asp-controller="Admin" asp-route-id="@voiture.Id"
+                                                   class="btn btn-sm btn-outline-primary me-2" title="Modifier">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+
+                                            <form asp-action="SupprimerVoiture" method="post" class="d-inline"
+                                                  onsubmit="return confirm('Supprimer @voiture.Marque @voiture.Modele ?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@voiture.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info">Aucun véhicule trouvé.</div>
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- CONTENU RÉSERVATIONS -->
+        @if (ViewBag.ActiveTab == "Reservations")
+        {
+            <div class="card shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0">Liste des Réservations</h5>
+                </div>
+                <div class="card-body">
+                    @if (ViewBag.Reservations != null && ViewBag.Reservations.Count > 0)
+                    {
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Client</th>
+                                    <th>Véhicule</th>
+                                    <th>Période</th>
+                                    <th>Jours</th>
+                                    <th>Location</th>
+                                    <th>Caution</th>
+                                    <th>Total</th>
+                                    <th>Statut</th>
+                                    <th>Note</th>  <!-- NOUVELLE COLONNE -->
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var res in ViewBag.Reservations as List<Reservation>)
+                                {
+                                    var nbJours = (res.DateFin - res.DateDebut).Days;
+                                    var montantCaution = res.Caution?.Montant ?? 5000;
+                                    var montantTotal = res.MontantLocation + montantCaution;
+                            
+                                    <tr>
+                                        <td>
+                                            <strong>@res.Utilisateur?.Nom</strong>
+                                            <br>
+                                            <small class="text-muted">@res.Utilisateur?.Email</small>
+                                            <br>
+                                            <small class="text-muted">
+                                                <i class="fas fa-phone me-1"></i>@res.Utilisateur?.Telephone
+                                            </small>
+                                        </td>
+                                        <td>
+                                            <strong>@res.Voiture?.Marque @res.Voiture?.Modele</strong>
+                                            <br>
+                                            <small class="text-muted">@res.Voiture?.Immatriculation</small>
+                                        </td>
+                                        <td>
+                                            <small>Du @res.DateDebut.ToShortDateString()</small>
+                                            <br>
+                                            <small>Au @res.DateFin.ToShortDateString()</small>
+                                        </td>
+                                        <td>@nbJours jour(s)</td>
+                                        <td><span class="badge bg-primary">@res.MontantLocation D</span></td>
+                                        <td><span class="badge bg-warning text-dark">@montantCaution D</span></td>
+                                        <td><span class="badge bg-success">@montantTotal D</span></td>
+                                        <td>
+                                            @switch (res.Statut)
+                                            {
+                                                case "Active":
+                                                    <span class="badge bg-success">Active</span>
+                                                    break;
+                                                case "Annulée":
+                                                    <span class="badge bg-secondary">Annulée</span>
+                                                    break;
+                                                case "Terminée":
+                                                    <span class="badge bg-info">Terminée</span>
+                                                    break;
+                                            }
+                                        </td>
+                                        <!-- ═══════════════════════════════════════════════ -->
+                                        <!-- NOUVELLE COLONNE : NOTE AVEC ÉTOILES -->
+                                        <!-- ═══════════════════════════════════════════════ -->
+                                        <td class="text-center">
+                                            @if (res.Avis != null)
+                                            {
+                                                <div class="text-warning">
+                                                    @for (int i = 0; i < res.Avis.note; i++)
+                                                    {
+                                                        <i class="fas fa-star"></i>
+                                                    }
+                                                    @for (int i = res.Avis.note; i < 5; i++)
+                                                    {
+                                                        <i class="far fa-star"></i>
+                                                    }
+                                                </div>
+                                                <small class="text-muted">@res.Avis.note/5</small>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-light text-muted">
+                                                    <i class="far fa-star"></i> Non noté
+                                                </span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <form asp-action="SupprimerReservation" asp-controller="Admin" method="post" class="d-inline"
+                                                  onsubmit="return confirm('Supprimer cette réservation ?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@res.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info">Aucune réservation trouvée.</div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>

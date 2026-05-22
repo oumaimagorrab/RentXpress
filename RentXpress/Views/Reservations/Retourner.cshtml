@@ -1,0 +1,140 @@
+﻿@model Reservation
+
+@{
+    ViewData["Title"] = "Retourner le Véhicule";
+    bool estEnRetard = DateTime.Now > Model.DateFin;
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-undo me-2"></i>Retourner le Véhicule</h4>
+                </div>
+                <div class="card-body p-4">
+
+                    <!-- Info réservation -->
+                    <div class="alert alert-info">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-muted">Véhicule</h6>
+                                <strong>@Model.Voiture.Marque @Model.Voiture.Modele</strong>
+                                <br><small class="text-muted">@Model.Voiture.Immatriculation</small>
+                            </div>
+                            <div class="col-md-6 text-md-end">
+                                <h6 class="text-muted">Client</h6>
+                                <strong>@Model.Utilisateur.Nom</strong>
+                            </div>
+                        </div>
+                        <hr class="my-2">
+                        <div class="row text-center">
+                            <div class="col-4">
+                                <small class="text-muted">Du</small><br>
+                                <strong>@Model.DateDebut.ToShortDateString()</strong>
+                            </div>
+                            <div class="col-4">
+                                <i class="fas fa-arrow-right text-primary"></i>
+                            </div>
+                            <div class="col-4">
+                                <small class="text-muted">Au (prévu)</small><br>
+                                <strong>@Model.DateFin.ToShortDateString()</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (estEnRetard)
+                    {
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Retard détecté !</strong> Le véhicule aurait dû être retourné il y a
+                            <strong>@((DateTime.Now - Model.DateFin).Days) jour(s)</strong>.
+                            <br><small>Des pénalités (20%) seront automatiquement appliquées.</small>
+                        </div>
+                    }
+
+                    <form asp-action="Retourner" method="post">
+                        <input type="hidden" name="id" value="@Model.Id" />
+
+                        <!-- Date retour effective -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-calendar-check text-primary me-2"></i>
+                                Date de retour effective
+                            </label>
+                            <input type="datetime-local" name="dateRetourEffective"
+                                   class="form-control form-control-lg" required
+                                   value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" />
+                            <div class="form-text">
+                                Cette date sera comparée à la date de fin prévue pour calculer automatiquement les éventuels retards.
+                            </div>
+                        </div>
+
+                        <!-- Caution -->
+                        <div class="mb-3">
+                            <label class="form-label">Caution déposée</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-warning"><i class="fas fa-shield-alt"></i></span>
+                                <input type="text" class="form-control" value="@Model.Caution?.Montant D" readonly />
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- Note -->
+                        <div class="mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-star text-warning me-2"></i>
+                                Noter le véhicule <span class="text-muted">(optionnel)</span>
+                            </label>
+                            <select name="note" class="form-select">
+                                <option value="">-- Sans note --</option>
+                                <option value="5">⭐⭐⭐⭐⭐ Excellent</option>
+                                <option value="4">⭐⭐⭐⭐ Très bien</option>
+                                <option value="3">⭐⭐⭐ Bien</option>
+                                <option value="2">⭐⭐ Moyen</option>
+                                <option value="1">⭐ À améliorer</option>
+                            </select>
+                        </div>
+
+                        <!-- Traitements auto -->
+                        <div class="card bg-light mb-4">
+                            <div class="card-header bg-secondary text-white py-2">
+                                <small><i class="fas fa-cogs me-1"></i>Traitements automatiques par le système</small>
+                            </div>
+                            <div class="card-body py-2">
+                                <div class="row text-center small">
+                                    <div class="col-6 col-md-3 mb-2">
+                                        <i class="fas fa-clock text-primary d-block mb-1"></i>
+                                        <small>Calculer retard</small>
+                                    </div>
+                                    <div class="col-6 col-md-3 mb-2">
+                                        <i class="fas fa-percentage text-warning d-block mb-1"></i>
+                                        <small>Calculer pénalité (+20%)</small>
+                                    </div>
+                                    <div class="col-6 col-md-3 mb-2">
+                                        <i class="fas fa-minus-circle text-danger d-block mb-1"></i>
+                                        <small>Déduire caution</small>
+                                    </div>
+                                    <div class="col-6 col-md-3 mb-2">
+                                        <i class="fas fa-money-bill-wave text-success d-block mb-1"></i>
+                                        <small>Rembourser client</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-check-circle me-2"></i>Confirmer le Retour
+                            </button>
+                            <a asp-action="Index" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>Annuler
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

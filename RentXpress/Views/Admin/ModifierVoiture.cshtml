@@ -1,0 +1,106 @@
+﻿@{
+    ViewData["Title"] = "Modifier le véhicule";
+    Layout = "_Layout";
+}
+
+@model RentXpress.Models.Voiture
+
+<div class="admin-dashboard py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <div class="card shadow-lg border-0">
+                    <div class="card-header bg-white py-4">
+                        <h4 class="mb-0">
+                            <i class="fas fa-edit text-primary me-2"></i>
+                            Modifier le véhicule
+                        </h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <a asp-action="Vehicules" asp-controller="Admin" class="btn btn-outline-secondary mb-4">
+                            <i class="fas fa-arrow-left me-2"></i>Retour aux véhicules
+                        </a>
+
+                        @if (ViewBag.Error != null)
+                        {
+                            <div class="alert alert-danger" role="alert">
+                                @ViewBag.Error
+                            </div>
+                        }
+
+                        <form method="post" asp-action="ModifierVoiture" asp-controller="Admin" asp-route-id="@Model.Id" class="auth-form">
+                            @Html.AntiForgeryToken()
+
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group mb-3">
+                                        <label class="form-label">
+                                            <i class="fas fa-tag me-2"></i>Marque
+                                        </label>
+                                        <input type="text" asp-for="Marque" class="form-control" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">
+                                                <i class="fas fa-car-side me-2"></i>Modèle
+                                            </label>
+                                            <input type="text" asp-for="Modele" class="form-control" required>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group mb-3">
+                                        <label class="form-label">
+                                            <i class="fas fa-id-card me-2"></i>Immatriculation
+                                        </label>
+                                        <input type="text" asp-for="Immatriculation" class="form-control" required>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="form-group mb-3">
+                                                    <label class="form-label">
+                                                        <i class="fas fa-money-bill me-2"></i>Prix par jour (D)
+                                                    </label>
+                                                    <input type="number" asp-for="PrixParJour" class="form-control" step="0.01" min="0" required>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="form-group mb-3">
+                                                        <label class="form-label">
+                                                            <i class="fas fa-info-circle me-2"></i>Statut
+                                                        </label>
+                                                        <select asp-for="Status" class="form-control">
+                                                            <option value="Disponible">Disponible</option>
+                                                            <option value="Réservé">Réservé</option>
+                                                            <option value="En maintenance">En maintenance</option>
+                                                            <option value="Indisponible">Indisponible</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="form-group mb-4">
+                                                <label class="form-label">
+                                                    <i class="fas fa-wrench me-2"></i>Prochaine maintenance
+                                                </label>
+                                                <input type="date" asp-for="ProchainMaintenance" class="form-control" required>
+                                                </div>
+
+                                                <div class="d-flex gap-2">
+                                                    <button type="submit" class="btn-auth flex-fill">
+                                                        <i class="fas fa-save me-2"></i>
+                                                        <span>Enregistrer les modifications</span>
+                                                    </button>
+                                                    <a asp-action="Vehicules" asp-controller="Admin" class="btn btn-outline-secondary px-4">
+                                                        Annuler
+                                                    </a>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
